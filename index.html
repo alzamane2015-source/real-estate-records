@@ -39,7 +39,12 @@ dialog{border:0;border-radius:18px;width:min(650px,calc(100% - 22px));max-height
 <section id="cardsView" class="cards" hidden></section><div id="empty" class="empty" hidden>لا توجد طلبات مطابقة. أضف طلباً جديداً من الزر أسفل الشاشة.</div>
 </main><button class="fab" onclick="openForm()">＋ إضافة طلب</button>
 <dialog id="formDlg"><div class="modalhead"><h2 id="formTitle">إضافة طلب عميل</h2><button onclick="formDlg.close()">✕</button></div>
-<form id="leadForm" onsubmit="saveLead(event)"><input id="editId" type="hidden"><div class="formgrid">
+<form id="leadForm" onsubmit="saveLead(event)"><div class="field full">
+<button type="button" onclick="startVoice()">🎤 إدخال الطلب بالصوت</button>
+<textarea id="voiceText" rows="3" placeholder="سيظهر الكلام هنا..."></textarea>
+<button type="button" onclick="fillVoiceFields()">توزيع الكلام على الخانات</button>
+</div>
+  <input id="editId" type="hidden"><div class="formgrid">
 <div class="field"><label>اسم العميل *</label><input id="name" required></div><div class="field"><label>رقم الجوال *</label><input id="phone" type="tel" required placeholder="05xxxxxxxx"></div></div><div class="field full"><label>الحي *</label><input id="district" required></div>
 <div class="field full"><label>نوع العقار *</label><input id="type" required placeholder="أرض، فيلا، شقة...">  <div class="field"><label>المساحة من (م²)</label><input id="areaMin" inputmode="numeric"></div><div class="field"><label>المساحة إلى (م²)</label><input id="areaMax" inputmode="numeric"></div>
 <div class="field"><label>السعر من (ريال)</label><input id="priceMin" inputmode="numeric"></div><div class="field"><label>السعر إلى (ريال)</label><input id="priceMax" inputmode="numeric"></div>
@@ -73,7 +78,57 @@ function setView(v){view=v;render()}
 function resetFilters(){document.getElementById('search').value='';selected='الكل';render()}
 function openForm(id){leadForm.reset();editId.value=id||'';formTitle.textContent=id?'تعديل طلب العميل':'إضافة طلب عميل جديد';let x=leads.find(a=>a.id===id);if(x){document.getElementById('name').value=x.name||'';document.getElementById('phone').value=displayPhone(x.phone);document.getElementById('type').value=x.type||'';document.getElementById('district').value=x.district||'';['areaMin','areaMax','priceMin','priceMax','meterMin','meterMax','notes'].forEach(k=>document.getElementById(k).value=x[k]||'')}
 formDlg.showModal()}
-function saveLead(e){e.preventDefault();let id=editId.value;let x={id:id||'lead-'+Date.now(),isDemo:false,name:document.getElementById('name').value.trim(),phone:displayPhone(document.getElementById('phone').value.trim()),type:document.getElementById('type').value.trim(),district:document.getElementById('district').value.trim(),date:id?(leads.find(a=>a.id===id)?.date||dateNow()):dateNow(),notes:document.getElementById('notes').value.trim()};['areaMin','areaMax','priceMin','priceMax','meterMin','meterMax'].forEach(k=>x[k]=fmt(document.getElementById(k).value));if(id){let i=leads.findIndex(a=>a.id===id);if(i>=0)leads[i]=x}else leads.unshift(x);persist();formDlg.close();render();toast('تم حفظ الطلب')}
+function saveLead(e)function startVoice(){
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!Speech){
+alert('المتصفح لا يدعم الإدخال الصوتي. جرّب Chrome.');
+return;
+}
+const rec=new Speech();
+rec.lang='ar-SA';
+rec.interimResults=false;
+rec.continuous=false;
+rec.onresult=function(e){
+document.getElementById('voiceText').value=e.results[0][0].transcript;
+};
+rec.onerror=function(){
+alert('تعذر تسجيل الصوت. تأكد من السماح باستخدام الميكروفون.');
+};
+rec.start();
+}
+
+function fillVoiceFields(){
+let t=document.getElementById('voiceText').value;
+if(!t.trim()){
+alert('تحدث أولاً أو اكتب تفاصيل الطلب.');
+return;
+}
+let labels={
+name:['اسم العميل','العميل'],
+phone:['رقم الجوال','الجوال','رقم الهاتف'],
+district:['الحي'],
+type:['نوع العقار','العقار'],
+areaMin:['المساحة','مساحة العقار'],
+priceMin:['السعر','قيمة العقار'],
+notes:['الملاحظات','ملاحظات']
+};
+let keys=Object.keys(labels);
+for(let k of keys){
+let found=null;
+for(let label of labels[k]){
+let re=new RegExp(label+'\\s*[:：]?\\s*(.*?)(?=\\s*(?:اسم العميل|العميل|رقم الجوال|الجوال|رقم الهاتف|الحي|نوع العقار|العقار|المساحة|مساحة العقار|السعر|قيمة العقار|الملاحظات|ملاحظات)\\s*[:：]?|$)');
+let m=t.match(re);
+if(m&&m[1].trim()){found=m[1].trim();break;}
+}
+if(found){
+if(k==='phone')found=found.replace(/[^\d]/g,'');
+if(['areaMin','priceMin'].includes(k))found=found.replace(/[^\d]/g,'');
+document.getElementById(k).value=found;
+}
+}
+toast('تم توزيع البيانات، راجعها قبل الحفظ');
+}
+{e.preventDefault();let id=editId.value;let x={id:id||'lead-'+Date.now(),isDemo:false,name:document.getElementById('name').value.trim(),phone:displayPhone(document.getElementById('phone').value.trim()),type:document.getElementById('type').value.trim(),district:document.getElementById('district').value.trim(),date:id?(leads.find(a=>a.id===id)?.date||dateNow()):dateNow(),notes:document.getElementById('notes').value.trim()};['areaMin','areaMax','priceMin','priceMax','meterMin','meterMax'].forEach(k=>x[k]=fmt(document.getElementById(k).value));if(id){let i=leads.findIndex(a=>a.id===id);if(i>=0)leads[i]=x}else leads.unshift(x);persist();formDlg.close();render();toast('تم حفظ الطلب')}
 function del(id){if(!confirm('هل تريد حذف هذا الطلب؟'))return;leads=leads.filter(x=>x.id!==id);persist();detailDlg.close();render();toast('تم حذف الطلب')}
 function clearDemo(){if(!confirm('مسح الطلبات التجريبية فقط؟'))return;leads=leads.filter(x=>!x.isDemo);persist();render();toast('تم مسح الطلبات التجريبية')}
 function details(id){let x=leads.find(a=>a.id===id);if(!x)return;detailTitle.textContent=x.name;detailContent.innerHTML=`<div class="meta">${[['الجوال',displayPhone(x.phone)],['التاريخ',x.date],['نوع العقار',x.type],['الحي',x.district],['المساحة',range(x.areaMin,x.areaMax,'م²')],['السعر',range(x.priceMin,x.priceMax,'ريال')],['سعر المتر',range(x.meterMin,x.meterMax,'ريال')]].map(a=>`<div><small>${a[0]}</small>${esc(a[1]||'—')}</div>`).join('')}</div><p>${esc(x.notes||'لا توجد ملاحظات')}</p>${actions(x)}`;detailActions.innerHTML=`<button onclick="detailDlg.close();openForm('${x.id}')">تعديل</button><button class="danger" onclick="del('${x.id}')">حذف</button><button class="primary" onclick="detailDlg.close()">إغلاق</button>`;detailDlg.showModal()}
