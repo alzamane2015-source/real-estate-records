@@ -40,9 +40,8 @@ dialog{border:0;border-radius:18px;width:min(650px,calc(100% - 22px));max-height
 </main><button class="fab" onclick="openForm()">＋ إضافة طلب</button>
 <dialog id="formDlg"><div class="modalhead"><h2 id="formTitle">إضافة طلب عميل</h2><button onclick="formDlg.close()">✕</button></div>
 <form id="leadForm" onsubmit="saveLead(event)"><input id="editId" type="hidden"><div class="formgrid">
-<div class="field"><label>اسم العميل *</label><input id="name" required></div><div class="field"><label>رقم الجوال *</label><input id="phone" type="tel" required placeholder="05xxxxxxxx"></div>
-<div class="field full"><label>نوع العقار *</label><input id="type" required placeholder="أرض، فيلا، شقة..."></div><div class="field full"><label>الحي *</label><input id="district" required></div>
-<div class="field"><label>المساحة من (م²)</label><input id="areaMin" inputmode="numeric"></div><div class="field"><label>المساحة إلى (م²)</label><input id="areaMax" inputmode="numeric"></div>
+<div class="field"><label>اسم العميل *</label><input id="name" required></div><div class="field"><label>رقم الجوال *</label><input id="phone" type="tel" required placeholder="05xxxxxxxx"></div></div><div class="field full"><label>الحي *</label><input id="district" required></div>
+<div class="field full"><label>نوع العقار *</label><input id="type" required placeholder="أرض، فيلا، شقة...">  <div class="field"><label>المساحة من (م²)</label><input id="areaMin" inputmode="numeric"></div><div class="field"><label>المساحة إلى (م²)</label><input id="areaMax" inputmode="numeric"></div>
 <div class="field"><label>السعر من (ريال)</label><input id="priceMin" inputmode="numeric"></div><div class="field"><label>السعر إلى (ريال)</label><input id="priceMax" inputmode="numeric"></div>
 <div class="field"><label>سعر المتر من</label><input id="meterMin" inputmode="numeric"></div><div class="field"><label>سعر المتر إلى</label><input id="meterMax" inputmode="numeric"></div>
 <div class="field full"><label>ملاحظات</label><textarea id="notes" rows="3"></textarea></div></div><div class="footer"><button type="button" onclick="formDlg.close()">إلغاء</button><button class="primary" type="submit">حفظ الطلب</button></div></form></dialog>
